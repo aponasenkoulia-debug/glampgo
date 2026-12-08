@@ -213,7 +213,7 @@
       </div>
       <div class="card" id="coLoyaltyCard">
         <div class="row" style="justify-content:space-between">
-          <div class="grow"><b>Бонусные баллы (FR-8)</b><div class="muted" id="coLoyBalance"></div></div>
+          <div class="grow"><b>Бонусные баллы</b><div class="muted" id="coLoyBalance"></div></div>
           <span class="badge pending" id="coLoyBadge">списание недоступно</span>
         </div>
         <div id="coLoySpendWrap" style="display:none;margin-top:10px">
@@ -734,9 +734,9 @@ const Voucher = {
       <div class="kv"><span class="muted">Модуль</span><span>${o.module.type}</span></div>
       <div class="kv"><span class="muted">Заезд → выезд</span><span>${shortDate(new Date(o.checkIn))} → ${shortDate(new Date(o.checkOut))}</span></div>
       <div class="kv"><span class="muted">Гостей</span><span>${o.guests}</span></div>
-      ${o.spentPoints ? `<div class="kv"><span class="muted">Списано бонусами (FR-8)</span><span style="color:var(--green-700)">−${o.spentPoints} баллов</span></div>` : ""}
+      ${o.spentPoints ? `<div class="kv"><span class="muted">Списано бонусами</span><span style="color:var(--green-700)">−${o.spentPoints} баллов</span></div>` : ""}
       <div class="kv total"><span>Оплачено</span><span>${fmt(o.total)}</span></div>
-      ${o.accrued ? `<div class="kv"><span class="muted">Начислено баллов (FR-8)</span><span style="color:var(--green-700);font-weight:700">+${o.accrued} баллов</span></div>` : ""}`;
+      ${o.accrued ? `<div class="kv"><span class="muted">Начислено баллов</span><span style="color:var(--green-700);font-weight:700">+${o.accrued} баллов</span></div>` : ""}`;
     makeFakeQR(document.getElementById("qrbox"), o.voucher.code + o.id, 150);
   }
 };
