@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ГлэмпГо — прототип приложения покупки путёвки в глэмпинг</title>
+<style>
+  :root{
+    --green-900:#14532d; --green-700:#15803d; --green-600:#16a34a; --green-100:#dcfce7;
+    --amber:#b45309; --red:#b91c1c; --ink:#1c2320; --muted:#5c6b62;
+    --bg:#f2f5f1; --card:#ffffff; --line:#dde5dc;
+    --radius:14px;
+    font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  #phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;
+         box-shadow:0 0 40px rgba(0,0,0,.12);position:relative}
+  header.topbar{position:sticky;top:0;z-index:5;background:var(--green-900);color:#fff;
+                padding:14px 16px;display:flex;align-items:center;gap:10px}
+  header.topbar .logo{font-weight:700;font-size:18px;letter-spacing:.3px}
+  header.topbar .logo span{color:#86efac}
+  header.topbar .user{margin-left:auto;font-size:12px;opacity:.9;text-align:right}
+  header.topbar button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;
+                       border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+  main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:84px}
+  .screen{display:none;flex-direction:column;gap:14px;animation:fade .25s ease}
+  .screen.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:22px;color:var(--green-900)}
+  h2{font-size:17px;color:var(--green-900)}
+  .muted{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .row{display:flex;gap:10px;align-items:center}
+  .grow{flex:1}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+               font-size:14px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--green-600);border-color:transparent}
+  .btn{display:inline-block;width:100%;text-align:center;background:var(--green-600);color:#fff;border:none;
+       border-radius:12px;padding:13px;font-size:15px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--green-700)}
+  .btn.secondary{background:#fff;color:var(--green-700);border:1.5px solid var(--green-600)}
+  .btn.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .link{background:none;border:none;color:var(--green-700);font-size:13px;cursor:pointer;text-decoration:underline}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--green-100);border-color:var(--green-600);color:var(--green-900);font-weight:600}
+  .badge{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:3px 10px}
+  .badge.free{background:var(--green-100);color:var(--green-900)}
+  .badge.booked{background:#fef3c7;color:var(--amber)}
+  .badge.paid{background:var(--green-100);color:var(--green-900)}
+  .badge.pending{background:#fef3c7;color:var(--amber)}
+  .badge.cancelled{background:#fee2e2;color:var(--red)}
+  .photo{height:130px;border-radius:var(--radius);position:relative;overflow:hidden;flex-shrink:0}
+  .photo .tag{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;
+              border-radius:8px;padding:3px 9px;font-size:11px}
+  .p-moscow{background:linear-gradient(160deg,#86a873 0%,#4e7a51 55%,#2f5d43 100%)}
+  .p-tatar{background:linear-gradient(160deg,#9db8d2 0%,#5e83a8 55%,#39597a 100%)}
+  .p-karelia{background:linear-gradient(160deg,#b7c9a8 0%,#7a9b76 55%,#48704f 100%)}
+  .p-krd{background:linear-gradient(160deg,#e8c98f 0%,#c98f5e 55%,#8a5a34 100%)}
+  .stars{color:#d97706;font-size:13px}
+  .price{font-weight:700;color:var(--green-900)}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--green-600);
+                  background:#fff;color:var(--green-700);font-size:20px;cursor:pointer;line-height:1}
+  .stepper .val{font-size:18px;font-weight:700;min-width:24px;text-align:center}
+  .kv{display:flex;justify-content:space-between;font-size:14px;padding:5px 0}
+  .kv.total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700;font-size:16px}
+  .alert{border-radius:12px;padding:12px 14px;font-size:13px;display:none}
+  .alert.show{display:block}
+  .alert.err{background:#fee2e2;color:var(--red)}
+  .alert.ok{background:var(--green-100);color:var(--green-900)}
+  .payopt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:12px;
+          padding:12px 14px;cursor:pointer;background:#fff}
+  .payopt.on{border-color:var(--green-600);background:var(--green-100)}
+  .payopt .ic{width:36px;height:36px;border-radius:9px;background:#fff;border:1px solid var(--line);
+              display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .qrwrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+          display:flex;flex-direction:column;align-items:center;gap:10px}
+  #qrbox canvas{image-rendering:pixelated}
+  nav.tabbar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
+             display:flex;z-index:5}
+  nav.tabbar button{flex:1;background:none;border:none;padding:10px 4px 12px;font-size:11px;color:var(--muted);
+                    cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:center}
+  nav.tabbar button .ti{font-size:20px}
+  nav.tabbar button.on{color:var(--green-700);font-weight:700}
+  .spinner{width:42px;height:42px;border:4px solid var(--green-100);border-top-color:var(--green-600);
+           border-radius:50%;animation:spin .8s linear infinite;margin:24px auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .note{font-size:11px;color:var(--muted);text-align:center;padding:0 16px 10px}
+  .backlink{background:none;border:none;color:var(--green-700);font-size:13px;cursor:pointer;
+            align-self:flex-start;padding:2px 0}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .voucher-card{border-left:4px solid var(--green-600)}
+  @media (min-width:500px){body{padding:24px 0}#phone{border-radius:26px;min-height:calc(100vh - 48px);overflow:hidden}}
+</style>
+</head>
+<body>
+<div id="phone">
+  <header class="topbar">
+    <div class="logo">Глэмп<span>Го</span></div>
+    <div class="user" id="topuser"></div>
+    <button id="logoutBtn" style="display:none" onclick="Auth.logout()">Выйти</button>
+  </header>
+  <main id="main">
+
+    <!-- FR-1 Вход / регистрация -->
+    <section class="screen" id="s-login">
+      <h1>Вход в ГлэмпГо</h1>
+      <p class="muted">Бронирование путёвок в глэмпинг 24/7. Войдите по e-mail или телефону.</p>
+      <div class="card">
+        <div style="margin-bottom:10px">
+          <label>E-mail или телефон</label>
+          <input id="loginEmail" type="text" placeholder="guest@example.ru" value="guest@example.ru">
+        </div>
+        <div style="margin-bottom:14px">
+          <label>Пароль</label>
+          <input id="loginPass" type="password" placeholder="••••••••" value="demo">
+        </div>
+        <div class="alert err" id="loginErr">Неверный e-mail или пароль. Для демо: guest@example.ru / demo</div>
+        <button class="btn" onclick="login()">Войти</button>
+        <div class="row" style="justify-content:space-between;margin-top:10px">
+          <button class="link" onclick="Pages.register()">Регистрация</button>
+          <button class="link" onclick="alert('Ссылка для восстановления пароля отправлена (демо)')">Забыли пароль?</button>
+        </div>
+      </div>
+      <div class="card muted">Демо-режим: любые данные, пароль <b>demo</b>. Регистрация и восстановление пароля — заглушки (FR-1).</div>
+    </section>
+
+    <!-- FR-8 Программа лояльности -->
+    <section class="screen" id="s-loyalty">
+      <h1>Программа лояльности</h1>
+      <div class="card" style="background:linear-gradient(150deg,var(--green-700),var(--green-900));color:#fff;border:none">
+        <div class="muted" style="color:#d1fae5">Бонусный счёт</div>
+        <div style="font-size:30px;font-weight:700;margin:4px 0" id="loyBalance">0 баллов</div>
+        <div style="font-size:12px;color:#d1fae5" id="loyStatus"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:8px">Как начисляются баллы</h2>
+        <div class="kv"><span class="muted">Оплата путёвки</span><span>5 % от суммы баллами</span></div>
+        <div class="kv"><span class="muted">1 балл = 1 ₽</span><span>списание при бронировании</span></div>
+        <div class="kv"><span class="muted">Статус «Постоянный гость»</span><span>от 3 оплаченных броней, +2 % начисления</span></div>
+        <div class="kv total"><span>Доступно к списанию</span><span id="loySpendable">—</span></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:8px">История баллов</h2>
+        <div id="loyHistory" style="display:flex;flex-direction:column;gap:6px"></div>
+        <p class="muted" id="loyHistoryEmpty" style="display:none">Баллов пока нет — оформите первую оплаченную путёвку.</p>
+      </div>
+    </section>
+
+    <!-- FR-2 Каталог -->
+    <section class="screen" id="s-catalog">
+      <h1>Каталог глэмпингов</h1>
+      <input id="searchBox" type="text" placeholder="Поиск: регион, название…" oninput="Catalog.render()">
+      <div class="chips" id="regionChips"></div>
+      <div id="catalogList" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+
+    <!-- Карточка глэмпинга -->
+    <section class="screen" id="s-glamping">
+      <button class="backlink" onclick="Pages.go('catalog')">← Каталог</button>
+      <div id="glampPhoto" class="photo" style="height:160px"></div>
+      <div>
+        <h1 id="glampTitle"></h1>
+        <div class="row" style="gap:8px"><span class="stars" id="glampStars"></span><span class="muted" id="glampRegion"></span></div>
+      </div>
+      <p class="muted" id="glampDesc"></p>
+      <h2>Модули размещения</h2>
+      <div id="moduleList" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <!-- FR-3/FR-4 Выбор дат и модуля -->
+    <section class="screen" id="s-booking">
+      <button class="backlink" onclick="Pages.go('glamping')">← К объекту</button>
+      <div class="card" id="bkModuleHead"></div>
+      <div class="card">
+        <div class="fieldrow" style="margin-bottom:12px">
+          <div><label>Заезд</label><input type="date" id="bkCheckIn"></div>
+          <div><label>Выезд</label><input type="date" id="bkCheckOut"></div>
+        </div>
+        <label>Гостей</label>
+        <div class="stepper" style="margin-bottom:12px">
+          <button onclick="Booking.changeGuests(-1)">−</button>
+          <div class="val" id="bkGuests">2</div>
+          <button onclick="Booking.changeGuests(1)">+</button>
+          <span class="muted" id="bkCapacity"></span>
+        </div>
+        <div class="kv"><span class="muted">Ночей</span><span id="bkNights">—</span></div>
+        <div class="kv"><span class="muted">Цена за ночь</span><span id="bkPrice">—</span></div>
+        <div class="kv total"><span>Итого</span><span id="bkTotal">—</span></div>
+        <div class="alert err" id="bkBusy">Модуль занят на выбранные даты. Выберите другие даты — подберём свободные.</div>
+        <div class="alert ok" id="bkFree">Модуль свободен на выбранные даты ✓</div>
+      </div>
+      <button class="btn" onclick="Booking.check()">Забронировать</button>
+      <p class="muted" style="text-align:center">Бронирование включает проверку доступности модуля (include, диаграмма вариантов использования).</p>
+    </section>
+
+    <!-- Оформление заказа -->
+    <section class="screen" id="s-checkout">
+      <h1>Оформление заказа</h1>
+      <div class="card">
+        <h2 style="margin-bottom:8px" id="coTitle"></h2>
+        <div class="kv"><span class="muted">Даты</span><span id="coDates"></span></div>
+        <div class="kv"><span class="muted">Гостей</span><span id="coGuests"></span></div>
+        <div class="kv"><span class="muted">Номер брони</span><span id="coOrder"></span></div>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:10px"><label>Контактный e-mail</label><input id="coEmail" type="email"></div>
+        <div><label>Промокод (демо: GLAMP10 — −10 %)</label><input id="coPromo" type="text" placeholder="GLAMP10"></div>
+      </div>
+      <div class="card" id="coLoyaltyCard">
+        <div class="row" style="justify-content:space-between">
+          <div class="grow"><b>Бонусные баллы (FR-8)</b><div class="muted" id="coLoyBalance"></div></div>
+          <span class="badge pending" id="coLoyBadge">списание недоступно</span>
+        </div>
+        <div id="coLoySpendWrap" style="display:none;margin-top:10px">
+          <div class="stepper" style="margin-bottom:10px">
+            <button onclick="Loyalty.changeSpend(-500)">−500</button>
+            <div class="val" id="coLoySpendVal">0</div>
+            <button onclick="Loyalty.changeSpend(500)">+500</button>
+          </div>
+          <button class="link" onclick="Loyalty.spendMax()">Списать максимум</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="kv"><span class="muted">Стоимость</span><span id="coSum">—</span></div>
+        <div class="kv" id="coDiscountRow" style="display:none"><span class="muted">Скидка по промокоду</span><span id="coDiscount" style="color:var(--green-700)">—</span></div>
+        <div class="kv" id="coLoyaltyRow" style="display:none"><span class="muted">Списание бонусов</span><span id="coLoyaltyDiscount" style="color:var(--green-700)">—</span></div>
+        <div class="kv total"><span>К оплате</span><span id="coTotal">—</span></div>
+      </div>
+      <button class="btn" onclick="Checkout.confirm()">Перейти к оплате</button>
+    </section>
+
+    <!-- FR-5 Оплата -->
+    <section class="screen" id="s-payment">
+      <h1>Оплата путёвки</h1>
+      <div class="card">
+        <div class="kv"><span class="muted">Заказ</span><span id="payOrder"></span></div>
+        <div class="kv total"><span>К оплате</span><span id="paySum"></span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px" id="payOptions">
+        <div class="payopt on" data-method="card" onclick="Payment.pick(this)"><div class="ic">💳</div><div class="grow"><b>Банковская карта</b><div class="muted">Visa, Мир, Mastercard</div></div></div>
+        <div class="payopt" data-method="sbp" onclick="Payment.pick(this)"><div class="ic">⚡</div><div class="grow"><b>СБП</b><div class="muted">Система быстрых платежей</div></div></div>
+        <div class="payopt" data-method="wallet" onclick="Payment.pick(this)"><div class="ic">👛</div><div class="grow"><b>Электронный кошелёк</b><div class="muted">ЮKassa / кошельки</div></div></div>
+      </div>
+      <div class="alert err" id="payErr">Платёж отклонён платёжной системой. Попробуйте повторить оплату.</div>
+      <button class="btn" onclick="Payment.pay(false)">Оплатить</button>
+      <button class="btn secondary" onclick="Payment.pay(true)">Имитировать сбой платежа (тест)</button>
+      <p class="muted" style="text-align:center">Реквизиты карты вводятся на защищённой стороне платёжного шлюза (тестовый режим ЮKassa) и не хранятся в приложении.</p>
+    </section>
+
+    <!-- FR-5 Электронная путёвка -->
+    <section class="screen" id="s-voucher">
+      <div class="alert ok show" id="voucherOk">Оплата прошла успешно. Путёвка выпущена и отправлена на e-mail.</div>
+      <h1>Электронная путёвка</h1>
+      <div class="qrwrap">
+        <div id="qrbox"></div>
+        <div class="muted" id="voucherCode"></div>
+      </div>
+      <div class="card" id="voucherDetails"></div>
+      <button class="btn secondary" onclick="alert('Событие добавлено в календарь (демо)')">📅 Добавить в календарь</button>
+      <button class="btn" onclick="Pages.go('mybookings')">Мои бронирования</button>
+    </section>
+
+    <!-- FR-6 Мои бронирования -->
+    <section class="screen" id="s-mybookings">
+      <h1>Мои бронирования</h1>
+      <div id="bookingsList" style="display:flex;flex-direction:column;gap:10px"></div>
+      <p class="muted" id="bookingsEmpty" style="display:none">Пока пусто. Выберите глэмпинг в каталоге и оформите первую путёвку.</p>
+    </section>
+
+    <!-- FR-7 Отзывы -->
+    <section class="screen" id="s-reviews">
+      <h1>Отзывы и оценки</h1>
+      <div class="card">
+        <label>Оцените поездку</label>
+        <div class="chips" id="reviewStars"></div>
+        <div style="margin:10px 0"><label>Комментарий</label><input id="reviewText" type="text" placeholder="Всё понравилось…"></div>
+        <button class="btn" onclick="Reviews.submit()">Опубликовать</button>
+      </div>
+      <div id="reviewsList" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <!-- Загрузка (эмуляция API) -->
+    <section class="screen" id="s-loading">
+      <div class="spinner"></div>
+      <p class="muted" id="loadingText" style="text-align:center">Обращение к серверу бронирования…</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" style="display:none">
+    <button data-tab="catalog" onclick="Pages.tab('catalog')"><span class="ti">🏕</span>Каталог</button>
+    <button data-tab="mybookings" onclick="Pages.tab('mybookings')"><span class="ti">🎫</span>Мои брони</button>
+    <button data-tab="reviews" onclick="Pages.tab('reviews')"><span class="ti">⭐</span>Отзывы</button>
+    <button data-tab="loyalty" onclick="Pages.tab('loyalty')"><span class="ti">🎁</span>Баллы</button>
+  </nav>
+  <div class="note">Прототип по МДП «Автоматизация покупки путёвки в глэмпинг». Данные демонстрационные, оплата — тестовый режим.</div>
+</div>
+
+<script>
+"use strict";
+/* ============ Модели (раздел 3.2: Models/) ============ */
+const fmt = n => n.toLocaleString("ru-RU") + " ₽";
+const shortDate = d => d.toLocaleDateString("ru-RU", {day:"numeric", month:"short", year:"numeric"});
+
+const GLAMPINGS = [
+  {id:1, name:"Кедровый лог", region:"Подмосковье", rating:4.8, photo:"p-moscow",
+   desc:"Глэмпинг-парк в сосновом лесу в 120 км от Москвы. Озоро с trout-pond, баня на дровах, завтраки из локальных продуктов.",
+   modules:[
+     {id:11, type:"А-фрейм «Тайга»", capacity:4, price:9500,  booked:["2026-12-12","2026-12-13","2026-12-24","2026-12-25"]},
+     {id:12, type:"Купол «Звёздный»", capacity:2, price:11500, booked:["2026-12-20","2026-12-21"]},
+     {id:13, type:"Сафари-тент «Речной»", capacity:3, price:7500,  booked:[]}
+   ]},
+  {id:2, name:"Волжские просторы", region:"Татарстан", rating:4.6, photo:"p-tatar",
+   desc:"Модули на берегу Волги: лодки, SUP, мангал-зона. Зимняя баня и чан с сосной круглый год.",
+   modules:[
+     {id:21, type:"Барнхаус «Волна»", capacity:4, price:10500, booked:["2026-12-15","2026-12-16","2026-12-17"]},
+     {id:22, type:"А-фрейм «Север»", capacity:4, price:9800,  booked:["2026-12-26","2026-12-27","2026-12-28"]}
+   ]},
+  {id:3, name:"Северное сияние", region:"Карелия", rating:4.9, photo:"p-karelia",
+   desc:"Скандинавские куполы с панорамной крышей у озера Ламбия. Панорама звёздного неба, гиры на хаски — по запросу.",
+   modules:[
+     {id:31, type:"Купол «Аврора»", capacity:2, price:13500, booked:["2026-12-10","2026-12-11","2026-12-19"]},
+     {id:32, type:"Купол «Полярная ночь»", capacity:2, price:12500, booked:[]}
+   ]},
+  {id:4, name:"Южные холмы", region:"Краснодарский край", rating:4.5, photo:"p-krd",
+   desc:"Тёплый глэмпинг у подножия Абрау-Дюрсо: виноградники, пляж через мост, гастроужины из местных ферм.",
+   modules:[
+     {id:41, type:"Шатёр «Лаванда»", capacity:3, price:8500,  booked:["2026-12-14","2026-12-15"]},
+     {id:42, type:"Модуль «Мандарин»", capacity:2, price:9200, booked:[]}
+   ]}
+];
+
+const DB = { bookings: [] };          // «сервер» (в реальном приложении — REST API + PostgreSQL)
+const session = { user: null };
+
+/* ============ LoyaltyService (FR-8: программа лояльности) ============
+   Начисление: 5 % от оплаченной путёвки баллами (1 балл = 1 ₽);
+   статус «Постоянный гость» (от 3 оплаченных броней) — 7 %.
+   Списание: при оформлении заказа, не более 50 % суммы и не более баланса. */
+const Loyalty = {
+  balance: 0,
+  spend: 0,               // сумма баллов, списываемая в текущем заказе
+  pendingSpend: null,     // списание, зафиксированное при создании брони
+  spendTarget: "coLoySpendVal",
+  history: [],            // [{delta, note, date}]
+  rate(){ return DB.bookings.filter(o=>o.status==="paid").length >= 3 ? 7 : 5; },
+  statusText(){
+    const n = DB.bookings.filter(o=>o.status==="paid").length;
+    return n >= 3 ? `Статус «Постоянный гость»: начисление ${this.rate()} %`
+                  : `До статуса «Постоянный гость»: ещё ${3-n} ${n===2?"бронь":(n===1?"брони":"брони")}. Начисление ${this.rate()} %`;
+  },
+  accrue(sum, note){
+    const pts = Math.round(sum * this.rate() / 100);
+    if (pts <= 0) return 0;
+    this.balance += pts;
+    this.history.unshift({delta: pts, note, date: new Date()});
+    return pts;
+  },
+  /* Лимит списания для заказа: min(баланс, 50 % цены) */
+  spendLimit(total){ return Math.min(this.balance, Math.floor(total/2/100)*100); },
+  changeSpend(d){
+    const o = Booking.order;
+    const lim = o ? this.spendLimit(o.total) : this.balance;
+    this.spend = Math.max(0, Math.min(lim, this.spend + d));
+    this.renderSpend();
+  },
+  spendMax(){
+    const o = Booking.order;
+    if (o) this.spend = this.spendLimit(o.total);
+    this.renderSpend();
+  },
+  renderSpend(){
+    const v = document.getElementById(this.spendTarget);
+    if (v) v.textContent = this.spend;
+  },
+  render(){
+    document.getElementById("loyBalance").textContent = this.balance + " баллов";
+    document.getElementById("loyStatus").textContent = this.statusText();
+    document.getElementById("loySpendable").textContent = this.balance + " баллов ≈ " + fmt(this.balance);
+    const box = document.getElementById("loyHistory");
+    document.getElementById("loyHistoryEmpty").style.display = this.history.length ? "none":"block";
+    box.innerHTML = this.history.map(h=>`
+      <div class="kv"><span class="muted">${h.date.toLocaleDateString("ru-RU")} · ${h.note}</span>
+      <span style="color:${h.delta>=0?"var(--green-700)":"var(--red)"};font-weight:600">${h.delta>=0?"+":""}${h.delta} баллов</span></div>`).join("");
+  },
+  /* Вызов со экрана чекаута: показывает/скрывает списание */
+  renderCheckout(){
+    const o = Booking.order;
+    const lim = o ? this.spendLimit(o.total) : 0;
+    document.getElementById("coLoyBalance").textContent =
+      this.balance > 0 ? `Баланс: ${this.balance} баллов · лимит списания: до ${lim} баллов (50 % цены)`
+                       : "Баллов пока нет — они начисляются за оплаченные путёвки";
+    const badge = document.getElementById("coLoyBadge");
+    const wrap = document.getElementById("coLoySpendWrap");
+    if (lim > 0){
+      badge.textContent = "можно списать"; badge.className = "badge paid";
+      wrap.style.display = "block";
+      if (this.spend > lim) this.spend = lim;
+    } else {
+      badge.textContent = "списание недоступно"; badge.className = "badge pending";
+      wrap.style.display = "none"; this.spend = 0;
+    }
+    this.renderSpend();
+  },
+  /* Списание применяется на экране оплаты */
+  applyAtPayment(){
+    const o = Booking.order;
+    this.pendingSpend = Math.min(this.spend, o ? this.spendLimit(o.total) : 0);
+    o.total -= this.pendingSpend;
+  },
+  /* Начисление после успешной оплаты */
+  settleAfterPayment(orderId){
+    if (this.pendingSpend > 0){
+      this.balance -= this.pendingSpend;
+      this.history.unshift({delta: -this.pendingSpend, note: "Списание за бронь " + orderId, date: new Date()});
+      this.pendingSpend = 0;
+    }
+    this.spend = 0;
+    const pts = this.accrue(Booking.order.total, "Начисление за путёвку " + orderId);
+    return pts;
+  }
+};
+
+/* ============ Состояния/навигация (AppShell) ============ */
+const PAGES_WITH_TABS = ["catalog","mybookings","reviews","loyalty"];
+const Pages = {
+  current: null,
+  go(name){
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    const el = document.getElementById("s-"+name);
+    if (el) el.classList.add("active");
+    this.current = name;
+    document.getElementById("tabbar").style.display =
+      (PAGES_WITH_TABS.includes(name) && session.user) ? "flex" : "none";
+    document.querySelectorAll("nav.tabbar button").forEach(b=>
+      b.classList.toggle("on", b.dataset.tab===name));
+    window.scrollTo(0,0);
+  },
+  tab(name){
+    if (name==="catalog") Catalog.render();
+    if (name==="mybookings") MyBookings.render();
+    if (name==="reviews") Reviews.render();
+    if (name==="loyalty") Loyalty.render();
+    this.go(name);
+  },
+  login(){
+    document.getElementById("topuser").textContent = session.user ? session.user : "";
+    document.getElementById("logoutBtn").style.display = session.user ? "inline-block" : "none";
+  },
+  loading(text, ms, then){
+    document.getElementById("loadingText").textContent = text;
+    this.go("loading");
+    setTimeout(then, ms);
+  }
+};
+
+/* ============ AuthService (FR-1) ============ */
+const Auth = {
+  logout(){
+    session.user = null;
+    Pages.login();
+    Pages.go("login");
+  }
+};
+function login(){
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass  = document.getElementById("loginPass").value;
+  const err   = document.getElementById("loginErr");
+  if (!email || pass !== "demo") { err.classList.add("show"); return; }
+  err.classList.remove("show");
+  session.user = email;
+  Pages.login();
+  Pages.loading("Авторизация…", 500, ()=>Pages.tab("catalog"));
+}
+function register(){
+  alert("Регистрация по e-mail (FR-1): в демо-режиме используйте вход guest@example.ru / demo");
+}
+
+/* ============ CatalogService / CatalogViewModel (FR-2) ============ */
+const Catalog = {
+  region: "Все",
+  minPrice(g){ return Math.min(...g.modules.map(m=>m.price)); },
+  render(){
+    const q = document.getElementById("searchBox").value.trim().toLowerCase();
+    const regions = ["Все", ...new Set(GLAMPINGS.map(g=>g.region))];
+    const chips = document.getElementById("regionChips");
+    chips.innerHTML = regions.map(r=>
+      `<button class="chip ${this.region===r?"on":""}" onclick="Catalog.setRegion('${r}')">${r}</button>`).join("");
+    const list = GLAMPINGS.filter(g =>
+      (this.region==="Все" || g.region===this.region) &&
+      (g.name.toLowerCase().includes(q) || g.region.toLowerCase().includes(q)));
+    const box = document.getElementById("catalogList");
+    if (!list.length){ box.innerHTML = `<p class="muted">Ничего не найдено. Измените запрос или фильтр.</p>`; return; }
+    box.innerHTML = list.map(g=>`
+      <div class="card" style="padding:0;overflow:hidden;cursor:pointer" onclick="Catalog.open(${g.id})">
+        <div class="photo ${g.photo}" style="height:120px;border-radius:0"><div class="tag">${g.region}</div></div>
+        <div style="padding:12px 14px">
+          <div class="row" style="justify-content:space-between">
+            <b>${g.name}</b><span class="stars">★ ${g.rating.toFixed(1)}</span>
+          </div>
+          <div class="muted" style="margin:4px 0 6px">${g.modules.length} модуля · до ${Math.max(...g.modules.map(m=>m.capacity))} гостей</div>
+          <div class="row" style="justify-content:space-between">
+            <span class="muted">Модулей: ${g.modules.length}</span>
+            <span class="price">от ${fmt(this.minPrice(g))}/ночь</span>
+          </div>
+        </div>
+      </div>`).join("");
+  },
+  setRegion(r){ this.region = r; this.render(); },
+  open(id){
+    const g = GLAMPINGS.find(x=>x.id===id);
+    Pages.go("glamping");
+    document.getElementById("glampPhoto").className = "photo " + g.photo;
+    document.getElementById("glampTitle").textContent = g.name;
+    document.getElementById("glampStars").textContent = "★ " + g.rating.toFixed(1);
+    document.getElementById("glampRegion").textContent = "· " + g.region;
+    document.getElementById("glampDesc").textContent = g.desc;
+    document.getElementById("moduleList").innerHTML = g.modules.map(m=>{
+      const busy = m.booked.length>0;
+      return `
+      <div class="card row">
+        <div class="grow">
+          <b>${m.type}</b>
+          <div class="muted" style="margin:3px 0">до ${m.capacity} гостей · ${busy ? "есть занятые даты" : "всё свободно"}</div>
+          <span class="price">${fmt(m.price)}</span><span class="muted"> / ночь</span>
+        </div>
+        <button class="btn secondary" style="width:auto;padding:9px 14px" onclick="Booking.open(${g.id},${m.id})">Выбрать даты</button>
+      </div>`;
+    }).join("");
+    window._currentGlamping = g;
+  }
+};
+
+/* ============ BookingViewModel / BookingService (FR-3, FR-4) ============ */
+const Booking = {
+  glamping: null, module: null, guests: 2, order: null,
+  iso(d){ return d.toISOString().slice(0,10); },
+  open(glampId, moduleId){
+    this.glamping = GLAMPINGS.find(g=>g.id===glampId);
+    this.module = this.glamping.modules.find(m=>m.id===moduleId);
+    this.guests = Math.min(2, this.module.capacity);
+    const t0 = new Date(); t0.setDate(t0.getDate()+7);
+    const t1 = new Date(t0); t1.setDate(t1.getDate()+2);
+    document.getElementById("bkCheckIn").value = this.iso(t0);
+    document.getElementById("bkCheckOut").value = this.iso(t1);
+    document.getElementById("bkCheckIn").min = this.iso(new Date());
+    document.getElementById("bkCheckOut").min = this.iso(new Date(Date.now()+864e5));
+    document.getElementById("bkModuleHead").innerHTML =
+      `<b>${this.module.type}</b> · ${this.glamping.name}<div class="muted" style="margin-top:4px">до ${this.module.capacity} гостей · ${fmt(this.module.price)}/ночь</div>`;
+    document.getElementById("bkCapacity").textContent = `вместимость ${this.module.capacity}`;
+    ["bkCheckIn","bkCheckOut"].forEach(id=>document.getElementById(id).onchange=()=>this.refresh());
+    this.refresh();
+    Pages.go("booking");
+  },
+  changeGuests(d){
+    this.guests = Math.max(1, Math.min(this.module.capacity, this.guests + d));
+    document.getElementById("bkGuests").textContent = this.guests;
+  },
+  range(){
+    const a = new Date(document.getElementById("bkCheckIn").value);
+    const b = new Date(document.getElementById("bkCheckOut").value);
+    return (isNaN(a)||isNaN(b)||b<=a) ? null : [a,b];
+  },
+  refresh(){
+    const r = this.range();
+    document.getElementById("bkGuests").textContent = this.guests;
+    document.getElementById("bkBusy").classList.remove("show");
+    document.getElementById("bkFree").classList.remove("show");
+    if (!r){ ["bkNights","bkPrice","bkTotal"].forEach(i=>document.getElementById(i).textContent="—"); return; }
+    const nights = Math.round((r[1]-r[0])/864e5);
+    document.getElementById("bkNights").textContent = nights;
+    document.getElementById("bkPrice").textContent = fmt(this.module.price);
+    document.getElementById("bkTotal").textContent = fmt(nights*this.module.price);
+    window._nights = nights;
+  },
+  /* Проверка доступности: занятые даты + бронирования клиента на этот модуль */
+  isFree(a,b){
+    const m = this.module;
+    for (const d = new Date(a); d < b; d.setDate(d.getDate()+1)){
+      const key = this.iso(d);
+      if (m.booked.includes(key)) return false;
+      if (DB.bookings.some(o=>o.moduleId===m.id && o.status!=="cancelled" &&
+          key>=o.checkIn && key<o.checkOut)) return false;
+    }
+    return true;
+  },
+  check(){
+    const r = this.range();
+    if (!r){ alert("Проверьте даты: выезд должен быть позже заезда."); return; }
+    Pages.loading("Проверка доступности модуля… (GET /availability)", 700, ()=>{
+      if (!this.isFree(r[0], r[1])){
+        Pages.go("booking");
+        this.refresh();
+        document.getElementById("bkBusy").classList.add("show");
+        // альтернативный ход BPMN: предложить другие даты
+        const alt = this.findAltDates(r[0], r[1]);
+        if (alt) document.getElementById("bkBusy").innerHTML =
+          `Модуль занят на выбранные даты. Ближайшие свободные: <b>${shortDate(alt[0])} — ${shortDate(alt[1])}</b>. ` +
+          `<button class="link" onclick="Booking.useAlt()">Подставить эти даты</button>`;
+        return;
+      }
+      document.getElementById("bkFree").classList.add("show");
+      this.order = {
+        id: "GG-" + String(Math.floor(1000+Math.random()*9000)),
+        glamping: this.glamping, module: this.module,
+        checkIn: this.iso(r[0]), checkOut: this.iso(r[1]),
+        guests: this.guests, nights: window._nights,
+        total: window._nights * this.module.price,
+        status: "pending"
+      };
+      setTimeout(()=>Checkout.open(), 500);
+    });
+  },
+  findAltDates(a,b){
+    const len = Math.round((b-a)/864e5);
+    for (let off=1; off<=30; off++){
+      const s = new Date(a); s.setDate(s.getDate()+off);
+      const e = new Date(s); e.setDate(e.getDate()+len);
+      if (this.isFree(s,e)) return [s,e];
+    }
+    return null;
+  },
+  useAlt(){
+    const alt = this.findAltDates(new Date(document.getElementById("bkCheckIn").value),
+                                  new Date(document.getElementById("bkCheckOut").value));
+    if (!alt) return;
+    document.getElementById("bkCheckIn").value = this.iso(alt[0]);
+    document.getElementById("bkCheckOut").value = this.iso(alt[1]);
+    this.refresh();
+    document.getElementById("bkFree").classList.add("show");
+    document.getElementById("bkBusy").classList.remove("show");
+  }
+};
+
+/* ============ Checkout ============ */
+const Checkout = {
+  open(){
+    const o = Booking.order;
+    Pages.go("checkout");
+    document.getElementById("coTitle").textContent = `${o.module.type} · ${o.glamping.name}`;
+    document.getElementById("coDates").textContent = `${shortDate(new Date(o.checkIn))} → ${shortDate(new Date(o.checkOut))}`;
+    document.getElementById("coGuests").textContent = o.guests;
+    document.getElementById("coOrder").textContent = o.id;
+    document.getElementById("coEmail").value = session.user;
+    document.getElementById("coPromo").value = "";
+    document.getElementById("coSum").textContent = fmt(o.total);
+    document.getElementById("coTotal").textContent = fmt(o.total);
+    document.getElementById("coDiscountRow").style.display = "none";
+    document.getElementById("coPromo").oninput = ()=>Checkout.applyPromo();
+    Loyalty.spend = 0;
+    Loyalty.renderCheckout();
+    Checkout.applyLoyalty();
+  },
+  applyLoyalty(){
+    const o = Booking.order;
+    const row = document.getElementById("coLoyaltyRow");
+    if (Loyalty.spend > 0){
+      document.getElementById("coLoyaltyDiscount").textContent = "−"+fmt(Loyalty.spend);
+      row.style.display = "flex";
+    } else row.style.display = "none";
+    document.getElementById("coTotal").textContent = fmt(Math.max(0, o.total - Loyalty.spend));
+  },
+  applyPromo(){
+    const o = Booking.order;
+    const base = o.nights * o.module.price;
+    const v = document.getElementById("coPromo").value.trim().toUpperCase();
+    const row = document.getElementById("coDiscountRow");
+    o.total = base;
+    if (v === "GLAMP10"){
+      const d = Math.round(base*0.1);
+      document.getElementById("coDiscount").textContent = "−"+fmt(d);
+      row.style.display = "flex";
+    } else { row.style.display = "none"; }
+    document.getElementById("coSum").textContent = fmt(base);
+    o.total = base - (v === "GLAMP10" ? Math.round(base*0.1) : 0);
+    Checkout.applyLoyalty();
+  },
+  confirm(){
+    if (document.getElementById("coEmail").value.trim() !== session.user){
+      alert("Укажите e-mail, привязанный к аккаунту."); return;
+    }
+    Pages.loading("Создание брони… (POST /bookings)", 600, ()=>{
+      Loyalty.applyAtPayment();
+      DB.bookings.push({...Booking.order, spentPoints: Loyalty.pendingSpend || 0, status:"pending"});
+      Payment.open();
+    });
+  }
+};
+
+/* ============ PaymentService (FR-5, ЮKassa тестовый режим) ============ */
+const Payment = {
+  method: "card",
+  pick(el){
+    document.querySelectorAll("#payOptions .payopt").forEach(x=>x.classList.remove("on"));
+    el.classList.add("on"); this.method = el.dataset.method;
+  },
+  open(){
+    Pages.go("payment");
+    document.getElementById("payOrder").textContent = Booking.order.id;
+    document.getElementById("paySum").textContent = fmt(Booking.order.total);
+    document.getElementById("payErr").classList.remove("show");
+  },
+  pay(simulateFail){
+    const name = {card:"карта", sbp:"СБП", wallet:"кошелёк"}[this.method];
+    Pages.loading(`Оплата через платёжный шлюз (${name})…`, 1100, ()=>{
+      if (simulateFail){
+        Pages.go("payment");
+        document.getElementById("payErr").classList.add("show");
+        return;
+      }
+      Pages.loading("Подтверждение платежа и выпуск путёвки…", 700, ()=>{
+        const o = DB.bookings.find(x=>x.id===Booking.order.id);
+        o.status = "paid";
+        o.voucher = { id: "V-" + o.id.slice(3), code: Array.from({length:12},()=>"0123456789"[Math.floor(Math.random()*10)]).join("") };
+        o.accrued = Loyalty.settleAfterPayment(o.id);
+        Voucher.show(o);
+      });
+    });
+  }
+};
+
+/* ============ Voucher (FR-5) + генератор псевдо-QR ============ */
+const Voucher = {
+  show(o){
+    Pages.go("voucher");
+    document.getElementById("voucherCode").textContent = "Код путёвки: " + o.voucher.code;
+    document.getElementById("voucherDetails").innerHTML = `
+      <div class="kv"><span class="muted">Номер брони</span><span>${o.id}</span></div>
+      <div class="kv"><span class="muted">Объект</span><span>${o.glamping.name}, ${o.glamping.region}</span></div>
+      <div class="kv"><span class="muted">Модуль</span><span>${o.module.type}</span></div>
+      <div class="kv"><span class="muted">Заезд → выезд</span><span>${shortDate(new Date(o.checkIn))} → ${shortDate(new Date(o.checkOut))}</span></div>
+      <div class="kv"><span class="muted">Гостей</span><span>${o.guests}</span></div>
+      ${o.spentPoints ? `<div class="kv"><span class="muted">Списано бонусами (FR-8)</span><span style="color:var(--green-700)">−${o.spentPoints} баллов</span></div>` : ""}
+      <div class="kv total"><span>Оплачено</span><span>${fmt(o.total)}</span></div>
+      ${o.accrued ? `<div class="kv"><span class="muted">Начислено баллов (FR-8)</span><span style="color:var(--green-700);font-weight:700">+${o.accrued} баллов</span></div>` : ""}`;
+    makeFakeQR(document.getElementById("qrbox"), o.voucher.code + o.id, 150);
+  }
+};
+/* Псевдо-QR: детерминированный узор по строке (не настоящий QR — визуализация) */
+function makeFakeQR(box, seed, size){
+  let h = 2166136261;
+  for (const c of seed) { h ^= seed.charCodeAt ? seed.charCodeAt(c%seed.length) : 0; h = Math.imul(h, 16777619); }
+  const n = 21, cell = size/n;
+  let rects = `<rect width="${size}" height="${size}" fill="#fff"/>`;
+  const finder = (x,y)=>`<rect x="${x*cell}" y="${y*cell}" width="${7*cell}" height="${7*cell}" fill="#000"/>
+    <rect x="${(x+1)*cell}" y="${(y+1)*cell}" width="${5*cell}" height="${5*cell}" fill="#fff"/>
+    <rect x="${(x+2)*cell}" y="${(y+2)*cell}" width="${3*cell}" height="${3*cell}" fill="#000"/>`;
+  let s = Math.abs(h);
+  for (let y=0;y<n;y++) for (let x=0;x<n;x++){
+    const inFinder = (x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
+    if (inFinder) continue;
+    s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
+    if ((s>>>16) % 100 < 45) rects += `<rect x="${x*cell}" y="${y*cell}" width="${cell}" height="${cell}" fill="#000"/>`;
+  }
+  rects += finder(0,0)+finder(n-7,0)+finder(0,n-7);
+  box.innerHTML = `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+
+/* ============ Мои бронирования (FR-6) ============ */
+const MyBookings = {
+  render(){
+    const box = document.getElementById("bookingsList");
+    document.getElementById("bookingsEmpty").style.display = DB.bookings.length? "none":"block";
+    const badge = {pending:["pending","ожидает оплаты"], paid:["paid","оплачена"], cancelled:["cancelled","отменена"]};
+    box.innerHTML = DB.bookings.slice().reverse().map(o=>`
+      <div class="card voucher-card">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <b>${o.glamping.name}</b><span class="badge ${badge[o.status][0]}">${badge[o.status][1]}</span>
+        </div>
+        <div class="muted">${o.module.type} · ${shortDate(new Date(o.checkIn))} → ${shortDate(new Date(o.checkOut))} · ${o.guests} гост.</div>
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <span class="price">${fmt(o.total)}</span>
+          <div class="row" style="gap:8px">
+            ${o.status==="pending" ? `<button class="btn secondary" style="width:auto;padding:7px 12px;font-size:12px" onclick="MyBookings.resume('${o.id}')">Оплатить</button>`:""}
+            ${o.status==="paid" ? `<button class="btn secondary" style="width:auto;padding:7px 12px;font-size:12px" onclick="MyBookings.showVoucher('${o.id}')">Путёвка</button>`:""}
+            ${o.status!=="cancelled" ? `<button class="btn danger" style="width:auto;padding:7px 12px;font-size:12px" onclick="MyBookings.cancel('${o.id}')">Отменить</button>`:""}
+          </div>
+        </div>
+      </div>`).join("");
+  },
+  resume(id){ Booking.order = DB.bookings.find(o=>o.id===id); Payment.open(); },
+  showVoucher(id){ Voucher.show(DB.bookings.find(o=>o.id===id)); },
+  cancel(id){
+    const o = DB.bookings.find(x=>x.id===id);
+    if (!confirm(`Отменить бронь ${o.id}?`)) return;
+    if (o.status==="paid" && o.accrued){       // отмена оплаченной — баллы возвращаются
+      Loyalty.balance += o.accrued;
+      Loyalty.history.unshift({delta: o.accrued, note: "Возврат баллов (отмена "+o.id+")", date: new Date()});
+      o.accrued = 0;
+    }
+    if (o.spentPoints){                        // списанные при оплате баллы тоже возвращаются
+      Loyalty.balance += o.spentPoints;
+      Loyalty.history.unshift({delta: o.spentPoints, note: "Возврат списанных баллов (отмена "+o.id+")", date: new Date()});
+      o.spentPoints = 0;
+    }
+    this.render();
+  }
+};
+
+/* ============ Отзывы (FR-7) ============ */
+const Reviews = {
+  stars: 5,
+  items: [
+    {name:"Мария К.", stars:5, text:"Купол «Звёздный» — восторг! Бронь оформили за две минуты, QR приняли сразу при заселении."},
+    {name:"Игорь П.", stars:4, text:"Отличный глэмпинг у Волги, единственное — баню лучше бронировать заранее."}
+  ],
+  render(){
+    const box = document.getElementById("reviewStars");
+    box.innerHTML = [1,2,3,4,5].map(i=>
+      `<button class="chip ${i===this.stars?"on":""}" onclick="Reviews.setStar(${i})">${"★".repeat(i)}</button>`).join("");
+    document.getElementById("reviewsList").innerHTML = this.items.map(r=>`
+      <div class="card"><div class="row" style="justify-content:space-between"><b>${r.name}</b>
+      <span class="stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span></div>
+      <p class="muted" style="margin-top:4px">${r.text}</p></div>`).join("");
+  },
+  setStar(i){ this.stars = i; this.render(); },
+  submit(){
+    const t = document.getElementById("reviewText").value.trim();
+    if (!t){ alert("Напишите несколько слов о поездке."); return; }
+    this.items.unshift({name:"Вы", stars:this.stars, text:t});
+    document.getElementById("reviewText").value = "";
+    this.render();
+  }
+};
+
+/* ============ Экспрты для onclick ============ */
+Object.assign(window, {Pages, Auth, Catalog, Booking, Checkout, Payment, MyBookings, Reviews, Loyalty});
+Pages.login();
+Pages.go("login");
+</script>
+</body>
+</html>
